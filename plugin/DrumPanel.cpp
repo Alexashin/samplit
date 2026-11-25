@@ -300,6 +300,29 @@ namespace samplit
                 processor.setPlaceLevel (juce::String (currentPlace().id), (float) levelKnob.getValue());
         };
 
+        struct SendInfo { Knob* knob; const char* tip; };
+        for (const auto& si : { SendInfo { &overKnob, "Громкость этого барабана в микрофонах Over, дБ. Двойной клик: 0 дБ. Минимум: выключено" },
+                                SendInfo { &roomKnob, "Громкость этого барабана в микрофонах Room, дБ. Двойной клик: 0 дБ. Минимум: выключено" },
+                                SendInfo { &roomMidKnob, "Громкость этого барабана в микрофоне Room Mid, дБ. Двойной клик: 0 дБ. Минимум: выключено" },
+                                SendInfo { &bleedKnob, "Проникновение: насколько этот барабан слышно в ближних микрофонах других барабанов, дБ. Двойной клик: 0 дБ. Минимум: выключено" } })
+        {
+            si.knob->setRange (kPlaceSendMinDb, kPlaceSendMaxDb, 0.1, 0.0);
+            si.knob->setTooltip (utf8 (si.tip));
+            si.knob->format = [] (double v)
+            {
+                if (v <= (double) kPlaceSendMinDb + 0.05)
+                    return utf8 ("выкл");
+                return (v > 0.05 ? "+" : "") + juce::String (v, 1);
+            };
+            si.knob->parse = [] (const juce::String& t)
+            {
+                return t.containsAnyOf ("вВ") || t.containsIgnoreCase ("off") ? (double) kPlaceSendMinDb
+                                                                              : t.retainCharacters ("0123456789.,-+").replaceCharacter (',', '.').getDoubleValue();
+            };
+            si.knob->onChange = [this] { if (! updating) pushSends(); };
+            addChildComponent (si.knob);
+        }
+
         listen.setButtonText (utf8 ("Прослушать"));
         listen.setTooltip (utf8 ("Сыграть этот барабан один раз"));
         listen.onClick = [this] { processor.triggerNote (currentPlace().keyLo, 100); };
@@ -410,8 +433,27 @@ namespace samplit
         if (! levelKnob.getSlider().isMouseButtonDown() && std::abs (levelKnob.getValue() - (double) ps->levelDb) > 0.001)
             levelKnob.setValue (ps->levelDb);
 
+        {
+            const bool open = overKnob.getSlider().isMouseButtonDown() || roomKnob.getSlider().isMouseButtonDown()
+                              || roomMidKnob.getSlider().isMouseButtonDown() || bleedKnob.getSlider().isMouseButtonDown();
+            auto sync = [&] (Knob& k, float v) { if (! open && std::abs (k.getValue() - (double) v) > 0.001) k.setValue (v); };
+            sync (overKnob, ps->overDb);
+            sync (roomKnob, ps->roomDb);
+            sync (roomMidKnob, ps->roomMidDb);
+            sync (bleedKnob, ps->bleedDb);
+            const bool sends = hasSends();
+            if (overKnob.isVisible() != sends)
+            {
+                overKnob.setVisible (sends);
+                roomKnob.setVisible (sends);
+                roomMidKnob.setVisible (sends);
+                resized();
+            }
+            bleedKnob.setVisible (true);
+        }
+
         const bool on = ps->enabled;
-        for (auto* c : std::initializer_list<juce::Component*> { &packBox, &pieceBox, &levelKnob, &listen })
+        for (auto* c : std::initializer_list<juce::Component*> { &packBox, &pieceBox, &levelKnob, &overKnob, &roomKnob, &roomMidKnob, &bleedKnob, &listen })
             c->setEnabled (on);
         viewport.setAlpha (on ? 1.0f : 0.45f);
         viewport.setEnabled (on);
@@ -559,6 +601,18 @@ namespace samplit
         groupsContent->layoutRows (juce::jmax (100, viewport.getMaximumVisibleWidth()));
     }
 
+    bool DrumPanel::hasSends() const
+    {
+        const auto& id = std::string (currentPlace().id);
+        return id == "kick" || id == "snare" || id.rfind ("tom_", 0) == 0;
+    }
+
+    void DrumPanel::pushSends()
+    {
+        processor.setPlaceSends (juce::String (currentPlace().id), (float) overKnob.getValue(), (float) roomKnob.getValue(),
+                                 (float) roomMidKnob.getValue(), (float) bleedKnob.getValue());
+    }
+
     void DrumPanel::paint (juce::Graphics& g)
     {
         g.fillAll (brand::surface);
@@ -593,6 +647,19 @@ namespace samplit
         row.removeFromLeft (12);
         listen.setBounds (row.withSizeKeepingCentre (row.getWidth(), 32));
         area.removeFromTop (12);
+
+        {
+            // Малые ручки посылов: в один ряд, у барабанов без Over/Room только «Проникновение»
+            std::vector<Knob*> ks;
+            if (overKnob.isVisible())
+                ks = { &overKnob, &roomKnob, &roomMidKnob };
+            ks.push_back (&bleedKnob);
+            auto r = area.removeFromTop (bleedKnob.preferredHeight());
+            const int w = std::min (bleedKnob.preferredWidth(), r.getWidth() / (int) ks.size());
+            for (auto* k : ks)
+                k->setBounds (r.removeFromLeft (w));
+            area.removeFromTop (12);
+        }
 
         disclosure.setBounds (area.removeFromTop (28));
         area.removeFromTop (4);

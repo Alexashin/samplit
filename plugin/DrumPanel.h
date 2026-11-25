@@ -50,6 +50,11 @@ namespace samplit
         LedButton enabledLed { utf8 ("Вкл") };
         juce::ComboBox packBox, pieceBox;
         Knob levelKnob { utf8 ("Громкость"), Knob::Size::Large };
+        // Посылы барабана: Over, Room, Room Mid (бочка, малый, томы) и «Проникновение» (все барабаны)
+        Knob overKnob { "Over", Knob::Size::Small }, roomKnob { "Room", Knob::Size::Small },
+             roomMidKnob { "Room Mid", Knob::Size::Small }, bleedKnob { utf8 ("Проникн."), Knob::Size::Small };
+        bool hasSends() const;                  // у этого барабана есть ручки Over/Room/Room Mid
+        void pushSends();
         juce::TextButton listen;
         DisclosureHeader disclosure { utf8 ("Подробнее") };
         juce::Viewport viewport;
