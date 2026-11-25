@@ -255,7 +255,12 @@
     {
       "mic": "sub_kick",
       "file": "SUB-KICK/SUB-KICK.wav",
-      "packs": ["studio600-kick-u87", "studio600-kick-rode", "studio600-kick-d6", "studio600-kick-d12"],
+      "packs": [
+        "studio600-kick-u87",
+        "studio600-kick-rode",
+        "studio600-kick-d6",
+        "studio600-kick-d12"
+      ],
       "note": "Как в новых .nki (ED-Ahead-LIVE/TONE, ED-FAT-MID, 13.11): микрофон SUB KICK, один файл в каждом ударе бочки (клавиши 21-24). В .nki он же звучит один на velocity без окна бочки (1-28 и пропуски); у нас там тишина, как у всей бочки (решение 13.11). Стерео-файл библиотеки плагин сводит в моно при чтении."
     }
   ],
@@ -673,14 +678,6 @@
               "hi": 127,
               "group": "closed_top",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_top",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -694,14 +691,6 @@
               "hi": 127,
               "group": "closed_top",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_top",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -715,14 +704,6 @@
               "hi": 127,
               "group": "closed_top",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_top",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -736,14 +717,6 @@
               "hi": 127,
               "group": "closed_top",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_top",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -757,14 +730,6 @@
               "hi": 127,
               "group": "closed_edge",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_edge",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -778,14 +743,6 @@
               "hi": 127,
               "group": "closed_edge",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_edge",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -799,14 +756,6 @@
               "hi": 127,
               "group": "closed_edge",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_edge",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -820,14 +769,6 @@
               "hi": 127,
               "group": "closed_edge",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "closed_edge",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -841,14 +782,6 @@
               "hi": 127,
               "group": "ajar1",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar1",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -862,14 +795,6 @@
               "hi": 127,
               "group": "ajar1",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar1",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -883,14 +808,6 @@
               "hi": 127,
               "group": "ajar1",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar1",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -904,14 +821,6 @@
               "hi": 127,
               "group": "ajar1",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar1",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -926,14 +835,6 @@
               "hi": 127,
               "group": "ajar2",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar2",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -947,14 +848,6 @@
               "hi": 127,
               "group": "ajar2",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar2",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -968,14 +861,6 @@
               "hi": 127,
               "group": "ajar2",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar2",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -989,14 +874,6 @@
               "hi": 127,
               "group": "ajar2",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "ajar2",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1010,14 +887,6 @@
               "hi": 127,
               "group": "open1",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open1",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1031,14 +900,6 @@
               "hi": 127,
               "group": "open1",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open1",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1052,14 +913,6 @@
               "hi": 127,
               "group": "open1",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open1",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1073,14 +926,6 @@
               "hi": 127,
               "group": "open1",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open1",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1094,14 +939,6 @@
               "hi": 127,
               "group": "open2",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open2",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1115,14 +952,6 @@
               "hi": 127,
               "group": "open2",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open2",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1136,14 +965,6 @@
               "hi": 127,
               "group": "open2",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open2",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1157,14 +978,6 @@
               "hi": 127,
               "group": "open2",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "open2",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1178,14 +991,6 @@
               "hi": 127,
               "group": "wide",
               "label": "main"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "wide",
-              "label": "main",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1199,14 +1004,6 @@
               "hi": 127,
               "group": "wide",
               "label": "soft"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "wide",
-              "label": "soft",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1220,14 +1017,6 @@
               "hi": 127,
               "group": "wide",
               "label": "mid1"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "wide",
-              "label": "mid1",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },
@@ -1241,14 +1030,6 @@
               "hi": 127,
               "group": "wide",
               "label": "mid2"
-            },
-            {
-              "lo": 111,
-              "hi": 111,
-              "group": "wide",
-              "label": "mid2",
-              "peerOk": true,
-              "note": "одиночный удар velocity 111 в группе -D (A3, 15.11)"
             }
           ]
         },

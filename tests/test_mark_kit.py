@@ -290,6 +290,14 @@ class MarkKitTest(unittest.TestCase):
         self.assertEqual(outs['sub_kick'], 3)
         self.assertEqual([outs['tom_a%d' % i] for i in range(1, 5)], [8, 9, 10, 11])
 
+    def test_v2_hat_has_no_single_velocity_111_window(self):
+        # Денис 25.11: на хете velocity 111 звука быть не должно (0.3.3)
+        kit = json.loads((Path(__file__).resolve().parent.parent / 'tools' / 'kit-studio600-v2.json').read_text(encoding='utf-8'))
+        hat = next(p for p in kit['pieces'] if p['id'] == 'hat')
+        for key in hat['keys']:
+            for w in key.get('windows', []):
+                self.assertFalse(w['lo'] <= 111 <= w['hi'], (key['key'], w))
+
     def test_real_markup_file_is_valid_json_and_consistent(self):
         kit = json.loads((Path(__file__).resolve().parent.parent / 'tools' / 'kit-studio600.json').read_text(encoding='utf-8'))
         expanded = mark_kit.expand_templates(kit)
