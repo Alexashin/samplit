@@ -220,6 +220,47 @@ namespace samplit
         s.bleed.store (lin (bleedDb), std::memory_order_relaxed);
     }
 
+    namespace
+    {
+        // -1: на этой velocity нет удара, 0/1: есть, и это gate (группа -D) или нет
+        int hitGateAt (const Kit& kit, int note, int velocity) noexcept
+        {
+            const auto& map = kit.notes[(size_t) note];
+            if (map.piece < 0)
+                return -1;
+            const auto& piece = kit.pieces[(size_t) map.piece];
+            for (const auto& l : map.layers)
+            {
+                if (velocity < l.velLo || velocity > l.velHi)
+                    continue;
+                for (int h : l.hits)
+                {
+                    const auto& hit = piece.hits[(size_t) h];
+                    if (velocity >= hit.velLo && velocity <= hit.velHi)
+                        return hit.gate ? 1 : 0;
+                }
+            }
+            return -1;
+        }
+    }
+
+    int KitEngine::shiftVelocity (int note, int velocity, int shift) noexcept
+    {
+        velocity = std::clamp (velocity, 1, 127);
+        const Kit* kit = inBlock ? blockKit : current.load();
+        if (kit == nullptr || note < 0 || note > 127 || shift == 0)
+            return velocity;
+        const int shifted = std::clamp (velocity + shift, 1, 127);
+        const int before = hitGateAt (*kit, note, velocity);
+        return before >= 0 && hitGateAt (*kit, note, shifted) == before ? shifted : velocity;
+    }
+
+    bool KitEngine::isControlNote (int note) noexcept
+    {
+        const Kit* kit = inBlock ? blockKit : current.load();
+        return kit != nullptr && note == kit->metalChokeKey;
+    }
+
     bool KitEngine::isUsing (const Kit* kit) const noexcept
     {
         if (kit == nullptr)

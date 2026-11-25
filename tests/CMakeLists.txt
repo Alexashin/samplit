@@ -22,6 +22,7 @@ target_sources(SamplitTests PRIVATE
     pattern_tests.cpp
     pattern_palette_tests.cpp
     pattern_player_tests.cpp
+    note_scheduler_tests.cpp
     license_manager_tests.cpp
     processor_tests.cpp
     core_tests.cpp

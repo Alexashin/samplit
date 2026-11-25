@@ -6,6 +6,7 @@
 #include "LicenseManager.h"
 #include "PackCatalog.h"
 #include "Pattern.h"
+#include "NoteScheduler.h"
 #include "PatternPlayer.h"
 #include "Setup.h"
 
@@ -68,6 +69,9 @@ namespace samplit
         void setPlacePack (const juce::String& placeId, const juce::String& packId, const juce::String& pieceId = {});
         // Только громкость: атомик движка и запись в установку, без перезагрузки кита
         void setPlaceLevel (const juce::String& placeId, float levelDb);
+        // «Кривость игры» (хуманизация): 0..100 %. Параметр хоста, сохраняется в проекте и файле установки
+        float getHumanize() const noexcept { return humanizeParam != nullptr ? humanizeParam->get() : 0.0f; }
+        void setHumanize (float percent);
         // Посылы барабана: Over, Room, Room Mid и «проникновение» (дБ, -60 = выкл, до +6); действуют на новые удары
         void setPlaceSends (const juce::String& placeId, float overDb, float roomDb, float roomMidDb, float bleedDb);
         // choiceId "<placeId>:<groupId>" (как Kit::choices[].id): движку сразу, в установку для следующих загрузок
@@ -281,6 +285,11 @@ namespace samplit
         bool catalogCacheValid = false;
         std::atomic<uint32_t> catalogEpoch { 1 };
         std::array<juce::AudioParameterFloat*, kAutomatedMics> levelParams {}, panParams {};
+        juce::AudioParameterFloat* humanizeParam = nullptr;       // «Кривость игры», 0..100 %
+        std::unique_ptr<NoteScheduler> schedulerPtr = std::make_unique<NoteScheduler>();   // только audio thread; в куче (большой объект)
+        NoteScheduler& scheduler = *schedulerPtr;
+        int64_t sampleClock = 0;                                  // абсолютное время блоков для scheduler
+        std::vector<NoteScheduler::Event> merged = std::vector<NoteScheduler::Event> (2048);   // события блока (MIDI хоста и отложенные); в куче, не в стеке
         std::atomic<bool> kitLoading { false };
         std::shared_ptr<std::atomic<float>> kitProgress = std::make_shared<std::atomic<float>> (0.0f);
         std::shared_ptr<std::atomic<bool>> kitCancel;       // только message thread

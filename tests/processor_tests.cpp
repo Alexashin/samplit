@@ -685,3 +685,106 @@ TEST_CASE ("pan: typed text is parsed as L/R/C percent", "[processor][pan]")
     REQUIRE (studio600MicPan ("tom_a4") == -0.50f);
     REQUIRE (studio600MicPan ("kick_in") == 0.0f);
 }
+
+// ---------------------------------------------------------------- «Кривость игры» (хуманизация, 0.3.3)
+
+TEST_CASE ("humanize: 0 % plays at the exact sample, 100 % only later and within 10 ms", "[processor][humanize]")
+{
+    KitFixture f;
+    f.processor.setKit (f.kit);
+    REQUIRE (f.processor.getHumanize() == 0.0f);
+
+    auto out = f.play (36, 1.0f, 100);
+    REQUIRE (KitFixture::peak (out, 0, 0, 100) == 0.0f);
+    REQUIRE (KitFixture::peak (out, 0, 100, 101) > 0.0f);       // ровно в своём сэмпле
+
+    f.processor.setHumanize (100.0f);
+    REQUIRE (f.processor.getHumanize() == 100.0f);
+    const int maxDelay = (int) (0.010 * kRate) + 1;
+    int lateCount = 0;
+    for (int i = 0; i < 40; ++i)
+    {
+        f.processor.releaseResources();
+        f.processor.prepareToPlay (kRate, kFixtureBlock);
+        auto o = f.play (36, 1.0f, 20);
+        int first = -1;
+        for (int j = 0; j < kFixtureBlock && first < 0; ++j)
+            if (o.getSample (0, j) != 0.0f)
+                first = j;
+        REQUIRE (first >= 20);
+        REQUIRE (first <= 20 + maxDelay);
+        lateCount += first > 20 ? 1 : 0;
+    }
+    CHECK (lateCount > 20);
+}
+
+TEST_CASE ("humanize: a delayed note crosses into the next block and still plays once", "[processor][humanize]")
+{
+    KitFixture f;
+    f.processor.setKit (f.kit);
+    f.processor.setHumanize (100.0f);
+
+    int fromNextBlock = 0;
+    for (int i = 0; i < 60; ++i)
+    {
+        f.processor.releaseResources();
+        f.processor.prepareToPlay (kRate, kFixtureBlock);
+        auto first = f.play (36, 1.0f, kFixtureBlock - 1);        // последний сэмпл блока
+        juce::MidiBuffer empty;
+        auto second = f.run (empty);
+        const bool inFirst = KitFixture::peak (first, 0) > 0.0f;
+        const bool inSecond = KitFixture::peak (second, 0) > 0.0f;
+        CHECK ((inFirst || inSecond));                              // нота не потерялась
+        fromNextBlock += inSecond && ! inFirst ? 1 : 0;
+    }
+    CHECK (fromNextBlock > 30);     // почти всегда задержка выносит ноту за границу блока
+}
+
+TEST_CASE ("humanize: the control note C-1 and Note Off ordering", "[processor][humanize]")
+{
+    KitFixture f;
+    f.processor.setKit (f.kit);
+    f.processor.setHumanize (100.0f);
+
+    // Note Off в том же сэмпле, что и Note On: не раньше своего Note On, звука нет ошибок и пропусков (нота 36 без gate просто играет)
+    juce::MidiBuffer midi;
+    midi.addEvent (juce::MidiMessage::noteOn (1, 36, 1.0f), 50);
+    midi.addEvent (juce::MidiMessage::noteOff (1, 36), 50);
+    auto out = f.run (midi);
+    juce::MidiBuffer empty;
+    auto next = f.run (empty);
+    CHECK ((KitFixture::peak (out, 0) > 0.0f || KitFixture::peak (next, 0) > 0.0f));
+
+    // CC123 отменяет ожидающие ноты
+    f.processor.releaseResources();
+    f.processor.prepareToPlay (kRate, kFixtureBlock);
+    juce::MidiBuffer m2;
+    m2.addEvent (juce::MidiMessage::noteOn (1, 36, 1.0f), kFixtureBlock - 1);
+    m2.addEvent (juce::MidiMessage::allNotesOff (1), kFixtureBlock - 1);
+    auto a = f.run (m2);
+    auto b = f.run (empty);
+    CHECK (KitFixture::peak (b, 0) == 0.0f);
+}
+
+TEST_CASE ("humanize: the value survives project state and the setup file", "[processor][humanize]")
+{
+    // Процессор около полумегабайта: несколько штук на стеке теста не помещаются, держим в куче
+    juce::MemoryBlock saved;
+    juce::String file;
+    {
+        auto a = std::make_unique<SamplitProcessor>();
+        a->setHumanize (37.0f);
+        a->getStateInformation (saved);
+        file = a->exportSetupFile();
+    }
+
+    auto b = std::make_unique<SamplitProcessor>();
+    b->setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (b->getHumanize() == 37.0f);
+    b.reset();
+
+    auto c = std::make_unique<SamplitProcessor>();
+    juce::String err;
+    REQUIRE (c->importSetupFile (file, err));
+    CHECK (c->getHumanize() == 37.0f);
+}

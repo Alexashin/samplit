@@ -54,6 +54,11 @@ namespace samplit
             levelParams[(size_t) i]->addListener (this);
             panParams[(size_t) i]->addListener (this);
         }
+        humanizeParam = new juce::AudioParameterFloat (juce::ParameterID { "humanize", 1 }, "Humanize",
+                                                       juce::NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f,
+                                                       juce::AudioParameterFloatAttributes()
+                                                           .withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; }));
+        addParameter (humanizeParam);
         mixer.assign ((size_t) Kit::kMaxMics, MicState {});
         for (int i = 0; i < kAutomatedMics; ++i)
         {
@@ -95,6 +100,9 @@ namespace samplit
     {
         kitEngine.prepare (sampleRate);
         patternPlayer.setSampleRate (sampleRate);
+        scheduler.setSampleRate (sampleRate);
+        scheduler.reset();
+        sampleClock = 0;
     }
 
     bool SamplitProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -117,6 +125,7 @@ namespace samplit
     {
         // Движок остановлен: удары старых китов иначе числились бы звучащими и киты не освобождались (collectGarbage по таймеру)
         kitEngine.releaseAll();
+        scheduler.reset();
     }
 
     // Bypass: звук не рендерится, голоса не должны «замерзать» и доигрываться после снятия bypass; накопленные экранные ноты тоже сброс
@@ -124,6 +133,7 @@ namespace samplit
     {
         buffer.clear();
         kitEngine.releaseAll();
+        scheduler.reset();
         queueRead.store (queueWrite.load());
         activeLo.store (0);
         activeHi.store (0);
@@ -241,39 +251,91 @@ namespace samplit
                 noteOn (h.key, h.velocity);
             }
         };
+        // События хоста и отложенные «кривостью игры» (хуманизация) собираются в один список по абсолютному времени.
+        // При кривости 0 и пустой очереди список равен MIDI блока как есть
+        const float humanizeAmount = humanizeParam != nullptr ? humanizeParam->get() * 0.01f : 0.0f;
+        const int64_t blockStart = sampleClock;
+        const int64_t blockEnd = blockStart + numSamples;
+        int numEvents = scheduler.collect (blockEnd, merged.data(), (int) merged.size());
+        auto addEvent = [&] (const NoteScheduler::Event& e)
+        {
+            if (e.due >= blockEnd && scheduler.push (e))
+                return;                                     // ушло в следующие блоки
+            if (numEvents < (int) merged.size())
+            {
+                merged[(size_t) numEvents] = e;
+                merged[(size_t) numEvents].due = std::min (e.due, blockEnd - 1);   // очередь полна: играет сразу в этом блоке
+                ++numEvents;
+            }
+        };
         for (const auto meta : midi)
         {
-            playHitsBefore (meta.samplePosition);
             const auto msg = meta.getMessage();
+            NoteScheduler::Event e;
+            e.due = blockStart + meta.samplePosition;
+            e.seq = scheduler.nextSeq();
+            e.channel = msg.getChannel();
             if (msg.isAllSoundOff() || msg.isAllNotesOff())
             {
-                // CC120 / CC123: все удары затухают за ~10 мс с этой позиции блока
-                const int at = juce::jlimit (pos, numSamples, meta.samplePosition);
-                if (at > pos)
-                    renderRange (pos, at);
-                pos = at;
-                kitEngine.fadeAll();
-                continue;
+                e.kind = NoteScheduler::Kind::AllOff;
+                scheduler.clearPending();
             }
-            if (msg.isNoteOff())
+            else if (msg.isNoteOff())
             {
-                // Удары группы -D звучат, пока держится нота: на Note Off затухают с этой позиции блока
-                const int at = juce::jlimit (pos, numSamples, meta.samplePosition);
-                if (at > pos)
-                    renderRange (pos, at);
-                pos = at;
-                kitEngine.noteOff (msg.getNoteNumber(), msg.getChannel());
-                continue;
+                e.kind = NoteScheduler::Kind::NoteOff;
+                e.note = msg.getNoteNumber();
+                e.due = scheduler.scheduleOff (e.channel, e.note, e.due);
             }
-            if (! msg.isNoteOn())
+            else if (msg.isNoteOn())
+            {
+                e.kind = NoteScheduler::Kind::NoteOn;
+                e.note = msg.getNoteNumber();
+                e.velocity = msg.getVelocity();
+                e.seedPos = transportStart + meta.samplePosition;      // позиция до задержки: повторяемый выбор не зависит от неё
+                e.seedValid = transportValid;
+                if (humanizeAmount > 0.0f && ! kitEngine.isControlNote (e.note))
+                {
+                    e.due = scheduler.scheduleOn (e.channel, e.note, e.due, humanizeAmount);
+                    e.velocity = kitEngine.shiftVelocity (e.note, e.velocity, scheduler.velocityShift (humanizeAmount));
+                }
+                else
+                    scheduler.scheduleOn (e.channel, e.note, e.due, 0.0f);
+            }
+            else
                 continue;
+            addEvent (e);
+        }
+        std::sort (merged.begin(), merged.begin() + numEvents, [] (const NoteScheduler::Event& a, const NoteScheduler::Event& b)
+        {
+            return a.due != b.due ? a.due < b.due : a.seq < b.seq;
+        });
+        sampleClock = blockEnd;
 
-            const int at = juce::jlimit (pos, numSamples, meta.samplePosition);
+        for (int ei = 0; ei < numEvents; ++ei)
+        {
+            const auto& e = merged[(size_t) ei];
+            const int offset = (int) std::clamp<int64_t> (e.due - blockStart, 0, numSamples - 1);
+            playHitsBefore (offset);
+            const int at = juce::jlimit (pos, numSamples, offset);
             if (at > pos)
                 renderRange (pos, at);
             pos = at;
-            kitEngine.setStrikePosition (transportStart + meta.samplePosition, transportValid);
-            kitEngine.noteOn (msg.getNoteNumber(), msg.getVelocity(), msg.getChannel());
+
+            switch (e.kind)
+            {
+                case NoteScheduler::Kind::AllOff:
+                    // CC120 / CC123: все удары затухают за ~10 мс с этой позиции блока
+                    kitEngine.fadeAll();
+                    break;
+                case NoteScheduler::Kind::NoteOff:
+                    // Удары группы -D звучат, пока держится нота: на Note Off затухают с этой позиции блока
+                    kitEngine.noteOff (e.note, e.channel);
+                    break;
+                case NoteScheduler::Kind::NoteOn:
+                    kitEngine.setStrikePosition (e.seedPos, e.seedValid);
+                    kitEngine.noteOn (e.note, e.velocity, e.channel);
+                    break;
+            }
         }
         playHitsBefore (numSamples);
         if (numSamples > pos)
@@ -686,6 +748,15 @@ namespace samplit
         kitEngine.setPlaceLevel (def->slot, level);
     }
 
+    void SamplitProcessor::setHumanize (float percent)
+    {
+        if (humanizeParam == nullptr)
+            return;
+        humanizeParam->beginChangeGesture();
+        humanizeParam->setValueNotifyingHost (humanizeParam->convertTo0to1 (juce::jlimit (0.0f, 100.0f, percent)));
+        humanizeParam->endChangeGesture();
+    }
+
     void SamplitProcessor::setPlaceSends (const juce::String& placeId, float overDb, float roomDb, float roomMidDb, float bleedDb)
     {
         const auto* def = findPlace (placeId.toStdString());
@@ -834,6 +905,8 @@ namespace samplit
         {
             obj->setProperty ("mix", mix);
             obj->setProperty ("outLayout", kOutputLayoutVersion);
+            obj->setProperty ("humanize", (double) getHumanize());
+            obj->setProperty ("multiOut", multiOut.load());
         }
         return juce::JSON::toString (root);
     }
@@ -846,6 +919,10 @@ namespace samplit
         juce::var v;
         juce::JSON::parse (json, v);
         setSetup (s);
+        if (v.hasProperty ("humanize"))
+            setHumanize ((float) (double) v.getProperty ("humanize", 0.0));
+        if (v.hasProperty ("multiOut"))
+            setMultiOut ((bool) v.getProperty ("multiOut", false));
         // Номера выходов из файла со старой раскладкой (до 0.3.3, 10 выходов) не подходят: берём умолчания
         const bool sameLayout = (int) v.getProperty ("outLayout", 1) == kOutputLayoutVersion;
         if (const auto* arr = v.getProperty ("mix", {}).getArray())
@@ -1085,6 +1162,7 @@ namespace samplit
             }
         }
         state.setProperty ("setup", copy.toJson(), nullptr);
+        state.setProperty ("humanize", (double) getHumanize(), nullptr);
         {
             const juce::ScopedLock sl (stateLock);
             if (! pattern.steps.empty())
@@ -1112,6 +1190,8 @@ namespace samplit
         for (const auto& v : state)
             if (v.hasType ("MIC") && (int) v.getProperty ("out", 0) > 0)
                 oldRouted = true;
+        if (humanizeParam != nullptr)
+            humanizeParam->setValueNotifyingHost (humanizeParam->convertTo0to1 (juce::jlimit (0.0f, 100.0f, (float) (double) state.getProperty ("humanize", 0.0))));
         multiOut.store (version >= 4 ? (bool) state.getProperty ("multiOut", false) : oldRouted);
         setPartMode ((bool) state.getProperty ("partMode", false));
         setRepeatable ((bool) state.getProperty ("repeatable", true));

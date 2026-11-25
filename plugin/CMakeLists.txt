@@ -48,6 +48,8 @@ set(SAMPLIT_ENGINE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Setup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Pattern.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Pattern.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/NoteScheduler.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/NoteScheduler.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/PatternPlayer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/PatternPlayer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/PatternPalette.h

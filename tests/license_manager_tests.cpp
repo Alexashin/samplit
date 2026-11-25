@@ -331,7 +331,7 @@ TEST_CASE ("host parameters follow the mixer and the mixer follows the host", "[
     SamplitProcessor p;
     p.prepareToPlay (44100.0, 512);
     p.setLicenseManager (started (env));
-    CHECK (p.getParameters().size() == 2 * SamplitProcessor::kAutomatedMics);
+    CHECK (p.getParameters().size() == 2 * SamplitProcessor::kAutomatedMics + 1);
 
     p.setSetup (kickSetup());
     REQUIRE (pumpUntil ([&] { return p.getKit() != nullptr && ! p.isKitLoading(); }));

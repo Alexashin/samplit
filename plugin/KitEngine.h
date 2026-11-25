@@ -110,6 +110,13 @@ namespace samplit
         // (ближние микрофоны других барабанов Studio600). Как и громкость места, действуют на новые удары
         void setPlaceSends (int slot, float overDb, float roomDb, float roomMidDb, float bleedDb) noexcept;
 
+        // Хуманизация: velocity со сдвигом shift, если на нём играет удар из той же группы (-D или нет), что и на исходной.
+        // Иначе исходная velocity (сдвиг не должен выводить в тишину или менять тип звука). Без побочных эффектов
+        int shiftVelocity (int note, int velocity, int shift) noexcept;
+
+        // Управляющая нота кита (C-1): не звучит, глушит железо. Хуманизация её не трогает
+        bool isControlNote (int note) noexcept;
+
         // Детерминированный ГСЧ для тестов
         void setSeed (uint32_t seed) noexcept { rng = seed != 0 ? seed : 0x9e3779b9u; }
 
