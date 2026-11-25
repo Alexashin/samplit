@@ -12,8 +12,9 @@ namespace samplit
 {
     // Выходы плагина: 0 = Main (стерео), 1..7 = моно-шины (Kick In, Kick Out, Snare Top, Snare Bottom, Hi-Hat, Ride, Room Mid),
     // 8..10 = стерео-шины (Toms, Over, Room). Микрофоны моно: на стерео-шине их разводит панорама
-    constexpr int kNumOutputs = 10;
-    constexpr int kFirstStereoOutput = 8;
+    constexpr int kNumOutputs = 14;
+    constexpr int kOutputLayoutVersion = 2;     // 1: до 0.3.3 (10 выходов), 2: 12 моно + Over/Room стерео
+    constexpr int kFirstStereoOutput = 13;
     constexpr bool isStereoOutput (int out) noexcept { return out >= kFirstStereoOutput && out <= kNumOutputs; }
 
     // Хвост потокового клипа. Читает только поток DiskStreamer (не audio thread). Источник общий для всех голосов

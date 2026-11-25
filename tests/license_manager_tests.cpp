@@ -739,7 +739,7 @@ TEST_CASE ("setup state v3 round trip keeps setup and mixer", "[licmgr][setup]")
     e.processor.getStateInformation (saved);
     const auto xml = SamplitProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize());
     REQUIRE (xml != nullptr);
-    CHECK (xml->getIntAttribute ("version") == 5);
+    CHECK (xml->getIntAttribute ("version") == 6);
     CHECK (xml->hasAttribute ("setup"));
     CHECK_FALSE (xml->hasAttribute ("preset"));
     CHECK (xml->getChildByName ("PICK") == nullptr);
@@ -821,7 +821,7 @@ TEST_CASE ("setup state v4 migrates: mixer by mic id lands in fixed slots", "[li
     e.processor.setStateInformation (v4.getData(), (int) v4.getSize());
     REQUIRE (e.loaded());
     CHECK (e.processor.getMicState (0).levelDb == -5.0f);
-    CHECK (e.processor.getMicState (0).out == 2);
+    CHECK (e.processor.getMicState (0).out == 1);      // v4: старая раскладка выходов не переносится, берётся умолчание (0.3.3)
     CHECK (e.processor.getMicState (14).levelDb == -3.0f);      // room_2: слот 14
     CHECK (findParam (e.processor, "mic_kick_in_level")->convertFrom0to1 (findParam (e.processor, "mic_kick_in_level")->getValue())
            == Catch::Approx (-5.0f).margin (0.1f));
@@ -830,7 +830,7 @@ TEST_CASE ("setup state v4 migrates: mixer by mic id lands in fixed slots", "[li
     e.processor.getStateInformation (again);
     const auto xml = SamplitProcessor::getXmlFromBinary (again.getData(), (int) again.getSize());
     REQUIRE (xml != nullptr);
-    CHECK (xml->getIntAttribute ("version") == 5);
+    CHECK (xml->getIntAttribute ("version") == 6);
 }
 
 TEST_CASE ("setup state v2 migrates: snare by preset id, MIC kept, PICK dropped", "[licmgr][setup]")
@@ -871,7 +871,7 @@ TEST_CASE ("setup state v2 migrates: snare by preset id, MIC kept, PICK dropped"
         e.processor.getStateInformation (again);
         const auto xml = SamplitProcessor::getXmlFromBinary (again.getData(), (int) again.getSize());
         REQUIRE (xml != nullptr);
-        CHECK (xml->getIntAttribute ("version") == 5);
+        CHECK (xml->getIntAttribute ("version") == 6);
         CHECK (xml->getChildByName ("PICK") == nullptr);
         CHECK_FALSE (xml->hasAttribute ("mix"));
         const auto* mic = xml->getChildByName ("MIC");
@@ -1143,4 +1143,30 @@ TEST_CASE ("setup state v3: mic missing from the kit keeps its default output af
     f.processor.setStateInformation (saved.getData(), (int) saved.getSize());
     REQUIRE (f.loaded());
     CHECK (f.processor.getMicState (14).out == expected);       // раньше -1 после повторного чтения становился 0 (Main)
+}
+
+TEST_CASE ("setup file: output numbers only from the current layout (0.3.3)", "[licmgr][setup][mics]")
+{
+    SetupEnv e;
+
+    auto fileWith = [&] (int layout, int out)
+    {
+        juce::var root;
+        juce::JSON::parse (e.processor.exportSetupFile(), root);
+        auto* obj = root.getDynamicObject();
+        if (layout > 0)
+            obj->setProperty ("outLayout", layout);
+        else
+            obj->removeProperty ("outLayout");
+        auto* first = root["mix"].getArray()->getReference (0).getDynamicObject();
+        first->setProperty ("out", out);
+        return juce::JSON::toString (root);
+    };
+
+    juce::String err;
+    CHECK (e.processor.exportSetupFile().contains ("\"outLayout\""));
+    REQUIRE (e.processor.importSetupFile (fileWith (kOutputLayoutVersion, 5), err));
+    CHECK (e.processor.getMicState (0).out == 5);
+    REQUIRE (e.processor.importSetupFile (fileWith (0, 5), err));      // файл до 0.3.3: номер игнорируется
+    CHECK (e.processor.getMicState (0).out == 1);
 }

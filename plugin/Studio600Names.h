@@ -19,10 +19,10 @@ namespace samplit
 
     inline constexpr int kStudio600MicCount = 16;
     inline constexpr Studio600MicSlot kStudio600Mics[kStudio600MicCount] = {
-        { "kick_in", 1 }, { "kick_out", 2 }, { "sn_top", 3 }, { "sn_bot", 4 }, { "hat", 5 }, { "ride", 6 },
-        { "tom_a1", 8 }, { "tom_a2", 8 }, { "tom_a3", 8 }, { "tom_a4", 8 },
-        { "oh_1", 9 }, { "oh_2", 9 }, { "room_mid", 7 }, { "room_1", 10 }, { "room_2", 10 },
-        { "sub_kick", 1 }
+        { "kick_in", 1 }, { "kick_out", 2 }, { "sn_top", 4 }, { "sn_bot", 5 }, { "hat", 6 }, { "ride", 7 },
+        { "tom_a1", 8 }, { "tom_a2", 9 }, { "tom_a3", 10 }, { "tom_a4", 11 },
+        { "oh_1", 13 }, { "oh_2", 13 }, { "room_mid", 12 }, { "room_1", 14 }, { "room_2", 14 },
+        { "sub_kick", 3 }
     };
 
     // Слот микрофона по id, -1: id не из Studio600
@@ -69,10 +69,10 @@ namespace samplit
     inline const char* studio600OutputName (int output) noexcept
     {
         static constexpr const char* names[] = {
-            "Kick In", "Kick Out", "Snare Top", "Snare Bottom", "Hi-Hat", "Ride", "Room Mid",
-            "Toms", "Over", "Room"
+            "Kick In", "Kick Out", "Sub Kick", "Snare Top", "Snare Bottom", "Hi-Hat", "Ride",
+            "Альт 10", "Альт 12", "Том 14", "Флор том 16", "Room Mid", "Over", "Room"
         };
-        return output >= 1 && output <= 10 ? names[output - 1] : nullptr;
+        return output >= 1 && output <= 14 ? names[output - 1] : nullptr;
     }
 
     // Стартовая панорама микрофона на стерео-шине (Over, Room, Toms): значения проверены в Cubase 13.11.2026 (Over Hat R80, Over Ride L80, Room Hat R100, Room Ride L100,

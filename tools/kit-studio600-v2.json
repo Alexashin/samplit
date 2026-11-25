@@ -34,63 +34,63 @@
       "source": "SN-top",
       "name": "Snare Top",
       "role": "close",
-      "out": 3
+      "out": 4
     },
     {
       "id": "sn_bot",
       "source": "SN-bot",
       "name": "Snare Bottom",
       "role": "close",
-      "out": 4
+      "out": 5
     },
     {
       "id": "oh_1",
       "source": "OVER-1-Hat",
       "name": "Over Hat",
       "role": "overhead",
-      "out": 9
+      "out": 13
     },
     {
       "id": "oh_2",
       "source": "OVER-2-Ride",
       "name": "Over Ride",
       "role": "overhead",
-      "out": 9
+      "out": 13
     },
     {
       "id": "room_1",
       "source": "Room-1-Hat",
       "name": "Room Hat",
       "role": "room",
-      "out": 10
+      "out": 14
     },
     {
       "id": "room_2",
       "source": "Room-2-Ride",
       "name": "Room Ride",
       "role": "room",
-      "out": 10
+      "out": 14
     },
     {
       "id": "room_mid",
       "source": "ROOM-MID-Center",
       "name": "Room Mid",
       "role": "room",
-      "out": 7
+      "out": 12
     },
     {
       "id": "hat",
       "source": "HAT",
       "name": "Hi-Hat",
       "role": "close",
-      "out": 5
+      "out": 6
     },
     {
       "id": "ride",
       "source": "RIDE",
       "name": "Ride",
       "role": "close",
-      "out": 6
+      "out": 7
     },
     {
       "id": "tom_a1",
@@ -104,28 +104,28 @@
       "source": "A2",
       "name": "Альт 12",
       "role": "tom",
-      "out": 8
+      "out": 9
     },
     {
       "id": "tom_a3",
       "source": "A3",
       "name": "Том 14",
       "role": "tom",
-      "out": 8
+      "out": 10
     },
     {
       "id": "tom_a4",
       "source": "A4",
       "name": "Флор том 16",
       "role": "tom",
-      "out": 8
+      "out": 11
     },
     {
       "id": "sub_kick",
       "source": "SUB-KICK",
       "name": "Sub Kick",
       "role": "close",
-      "out": 1
+      "out": 3
     }
   ],
   "packs": [

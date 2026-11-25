@@ -843,9 +843,9 @@ TEST_CASE ("kit: Hermite interpolation follows a sine when the rates differ", "[
     REQUIRE (worst < 2e-4f);
 }
 
-// ---------------------------------------------------------------- процессор: 16 моно-выходов и кит
+// ---------------------------------------------------------------- процессор: 14 выходов и кит
 
-TEST_CASE ("outputs: Main is stereo, 1..7 mono, 8..10 stereo, all off by default", "[kit]")
+TEST_CASE ("outputs: Main is stereo, 1..12 mono, 13..14 stereo, all off by default", "[kit]")
 {
     SamplitProcessor p;
 

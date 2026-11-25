@@ -282,6 +282,14 @@ class MarkKitTest(unittest.TestCase):
         _, report = mark_kit.build_packs(kit, {'FAKE': synthetic_mapping()}, None)
         self.assertTrue(report['problems'])
 
+    def test_v2_outputs_layout_0_3_3(self):
+        # 12 моно + Over, Room стерео = 14 выходов; Sub Kick на своём (3), каждый альт/том на своём (8..11)
+        kit = json.loads((Path(__file__).resolve().parent.parent / 'tools' / 'kit-studio600-v2.json').read_text(encoding='utf-8'))
+        outs = {m['id']: m['out'] for m in kit['mics']}
+        self.assertEqual(sorted(set(outs.values())), list(range(1, 15)))
+        self.assertEqual(outs['sub_kick'], 3)
+        self.assertEqual([outs['tom_a%d' % i] for i in range(1, 5)], [8, 9, 10, 11])
+
     def test_real_markup_file_is_valid_json_and_consistent(self):
         kit = json.loads((Path(__file__).resolve().parent.parent / 'tools' / 'kit-studio600.json').read_text(encoding='utf-8'))
         expanded = mark_kit.expand_templates(kit)

@@ -856,12 +856,12 @@ TEST_CASE ("loadKit: more unknown mics than spare slots is an error", "[loader][
     CHECK_FALSE (res.ok());
 }
 
-TEST_CASE ("sub kick occupies the 16th Studio600 slot after the old 15, out 1", "[studio600]")
+TEST_CASE ("sub kick occupies the 16th Studio600 slot after the old 15, own output 3", "[studio600]")
 {
     using namespace samplit;
     REQUIRE (kStudio600MicCount == 16);
     CHECK (studio600MicSlot ("room_2") == 14);      // старые слоты не сдвинулись (идентификаторы параметров привязаны к id)
     CHECK (studio600MicSlot ("sub_kick") == 15);
-    CHECK (kStudio600Mics[15].defaultOut == 1);
+    CHECK (kStudio600Mics[15].defaultOut == 3);     // с 0.3.3 свой выход
     CHECK (std::string (studio600MicName ("sub_kick")) == "Sub Kick");
 }

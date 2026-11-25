@@ -373,7 +373,8 @@ namespace samplit
                         const bool studio = pk.id.startsWith ("studio600-");
                         const auto name = studio ? studio600MicName (m.id.toStdString()) : nullptr;
                         kit->mics[(size_t) slot] = { m.id.toStdString(), name != nullptr ? name : m.name.toStdString(), m.role.toStdString(),
-                                                     juce::jlimit (0, kNumOutputs, m.out), studio ? studio600MicPan (m.id.toStdString()) : 0.0f };
+                                                     (studio && studio600MicSlot (m.id.toStdString()) >= 0) ? kStudio600Mics[studio600MicSlot (m.id.toStdString())].defaultOut
+                                                                                                            : juce::jlimit (0, kNumOutputs, m.out), studio ? studio600MicPan (m.id.toStdString()) : 0.0f };
                     }
                 return true;
             }

@@ -16,7 +16,7 @@ namespace samplit
 
     juce::AudioProcessor::BusesProperties SamplitProcessor::makeBuses()
     {
-        // Шина 0 это Main (стерео). Шины 1..7 моно (отдельные микрофоны), 8..10 стерео (Toms, Over, Room). DAW включает их сама
+        // Шина 0 это Main (стерео). Шины 1..12 моно (отдельные микрофоны), 13..14 стерео (Over, Room). DAW включает их сама
         auto props = BusesProperties().withOutput ("Main", juce::AudioChannelSet::stereo(), true);
         for (int i = 0; i < kNumOutputs; ++i)
             props = props.withOutput (juce::String::fromUTF8 (studio600OutputName (i + 1)),
@@ -102,7 +102,7 @@ namespace samplit
         if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
             return false;
 
-        // Отдельные выходы: 1..7 моно, 8..10 стерео (или выключены)
+        // Отдельные выходы: 1..12 моно, 13..14 стерео (или выключены)
         for (int i = 1; i < layouts.outputBuses.size(); ++i)
         {
             const auto& set = layouts.outputBuses.getReference (i);
@@ -800,7 +800,10 @@ namespace samplit
             mix.add (juce::var (o));
         }
         if (auto* obj = root.getDynamicObject())
+        {
             obj->setProperty ("mix", mix);
+            obj->setProperty ("outLayout", kOutputLayoutVersion);
+        }
         return juce::JSON::toString (root);
     }
 
@@ -812,6 +815,8 @@ namespace samplit
         juce::var v;
         juce::JSON::parse (json, v);
         setSetup (s);
+        // Номера выходов из файла со старой раскладкой (до 0.3.3, 10 выходов) не подходят: берём умолчания
+        const bool sameLayout = (int) v.getProperty ("outLayout", 1) == kOutputLayoutVersion;
         if (const auto* arr = v.getProperty ("mix", {}).getArray())
             for (const auto& item : *arr)
             {
@@ -826,7 +831,7 @@ namespace samplit
                         m.pan = (float) (double) item.getProperty ("pan", m.pan);
                         m.mute = (bool) item.getProperty ("mute", m.mute);
                         m.solo = (bool) item.getProperty ("solo", m.solo);
-                        m.out = (int) item.getProperty ("out", m.out);
+                        m.out = sameLayout ? (int) item.getProperty ("out", m.out) : defaultMicState (i).out;
                         m.mono = (bool) item.getProperty ("mono", m.mono);
                         setMicState (i, m);
                     }
@@ -1020,7 +1025,7 @@ namespace samplit
     void SamplitProcessor::getStateInformation (juce::MemoryBlock& dest)
     {
         juce::ValueTree state ("SAMPLIT");
-        state.setProperty ("version", 5, nullptr);
+        state.setProperty ("version", 6, nullptr);
         state.setProperty ("multiOut", multiOut.load(), nullptr);
         state.setProperty ("partMode", partMode.load(), nullptr);
         state.setProperty ("repeatable", repeatable.load(), nullptr);
@@ -1102,7 +1107,7 @@ namespace samplit
             m.pan = juce::jlimit (-1.0f, 1.0f, (float) v.getProperty ("pan", 0.0));
             m.mute = (bool) v.getProperty ("mute", false);
             m.solo = (bool) v.getProperty ("solo", false);
-            m.out = version < 4 ? -1        // -1: выход по умолчанию из манифеста пака
+            m.out = version < 6 ? -1        // -1: выход по умолчанию (до версии 6 раскладка выходов была другой, 10 выходов)
                                 : juce::jlimit (-1, kNumOutputs, (int) v.getProperty ("out", 0));
             m.mono = (bool) v.getProperty ("mono", false);
             mix[v.getProperty ("id").toString()] = m;
