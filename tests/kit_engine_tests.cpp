@@ -1385,3 +1385,78 @@ TEST_CASE ("choke: C-1 fade length follows the sound length and is smooth", "[ki
         }
     }
 }
+
+// ---------------------------------------------------------------- посылы барабана и проникновение (0.3.3)
+
+namespace
+{
+    // Кит со всеми 16 микрофонами Studio600 (слоты как в kStudio600Mics) и одним барабаном на месте slot
+    std::shared_ptr<const Kit> studioSendsKit (int placeSlot, std::shared_ptr<Kit>& holder)
+    {
+        KitBuilder b;
+        for (int i = 0; i < kStudio600MicCount; ++i)
+            b.mic (std::string (kStudio600Mics[i].id), kStudio600Mics[i].defaultOut);
+        const int p = b.piece ("p");
+        b.kit->pieces[(size_t) p].slot = placeSlot;
+        b.hit (p, b.layer (p, 1, 127), 60, std::vector<float> ((size_t) kStudio600MicCount, 0.25f));
+        holder = b.kit;
+        return b.done();
+    }
+
+    int outOf (const char* micId) { return kStudio600Mics[studio600MicSlot (micId)].defaultOut; }
+}
+
+TEST_CASE ("sends: kick without Over/Room keeps its own mics", "[kit][sends]")
+{
+    std::shared_ptr<Kit> holder;
+    const auto kit = studioSendsKit (0, holder);       // место kick
+    Rig r;
+    r.engine.setKit (kit.get());
+    r.engine.setPlaceSends (0, -60.0f, -60.0f, -60.0f, 0.0f);
+    r.hitOnce (60, 100);
+
+    CHECK (std::abs (r.level (outOf ("kick_in")) - 0.25f) < 1e-4f);
+    CHECK (std::abs (r.level (outOf ("hat")) - 0.25f) < 1e-4f);     // проникновение 0 дБ: чужие ближние как были
+    CHECK (r.level (outOf ("oh_1")) == 0.0f);
+    CHECK (r.level (outOf ("room_1")) == 0.0f);
+    CHECK (r.level (outOf ("room_mid")) == 0.0f);
+}
+
+TEST_CASE ("sends: bleed silences close mics of other drums only", "[kit][sends]")
+{
+    std::shared_ptr<Kit> holder;
+    const auto kit = studioSendsKit (11, holder);      // место tom_10 (Альт 10 = микрофон tom_a1)
+    Rig r;
+    r.engine.setKit (kit.get());
+    r.engine.setPlaceSends (11, 0.0f, 0.0f, 0.0f, -60.0f);
+    r.hitOnce (60, 100);
+
+    CHECK (std::abs (r.level (outOf ("tom_a1")) - 0.25f) < 1e-4f);  // свой ближний
+    CHECK (r.level (outOf ("sn_top")) == 0.0f);
+    CHECK (r.level (outOf ("tom_a2")) == 0.0f);
+    CHECK (r.level (outOf ("ride")) == 0.0f);
+    CHECK (std::abs (r.level (outOf ("oh_1")) - 0.5f) < 1e-4f);    // (две Over на одном выходе) общие микрофоны bleed не трогает
+    CHECK (std::abs (r.level (outOf ("room_mid")) - 0.25f) < 1e-4f);
+}
+
+TEST_CASE ("sends: Room boost, Over cut and a sounding hit does not change", "[kit][sends]")
+{
+    std::shared_ptr<Kit> holder;
+    const auto kit = studioSendsKit (1, holder);       // место snare
+    Rig r;
+    r.engine.setKit (kit.get());
+    r.engine.setPlaceSends (1, -60.0f, 6.0f, -6.0206f, 0.0f);
+    r.hitOnce (60, 100);
+
+    CHECK (std::abs (r.level (outOf ("room_1")) - 2 * 0.25f * 1.9953f) < 1e-3f);
+    CHECK (std::abs (r.level (outOf ("room_mid")) - 0.125f) < 1e-3f);
+    CHECK (r.level (outOf ("oh_2")) == 0.0f);
+
+    // Уже звучащий удар не меняется при смене посыла
+    r.engine.prepare (kRate);
+    r.clear();
+    r.engine.noteOn (60, 100);
+    r.engine.setPlaceSends (1, 0.0f, -60.0f, 0.0f, 0.0f);
+    r.render();
+    CHECK (std::abs (r.level (outOf ("room_1")) - 2 * 0.25f * 1.9953f) < 1e-3f);
+}

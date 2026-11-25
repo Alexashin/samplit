@@ -68,6 +68,8 @@ namespace samplit
         void setPlacePack (const juce::String& placeId, const juce::String& packId, const juce::String& pieceId = {});
         // Только громкость: атомик движка и запись в установку, без перезагрузки кита
         void setPlaceLevel (const juce::String& placeId, float levelDb);
+        // Посылы барабана: Over, Room, Room Mid и «проникновение» (дБ, -60 = выкл, до +6); действуют на новые удары
+        void setPlaceSends (const juce::String& placeId, float overDb, float roomDb, float roomMidDb, float bleedDb);
         // choiceId "<placeId>:<groupId>" (как Kit::choices[].id): движку сразу, в установку для следующих загрузок
         void setGroupPick (const juce::String& choiceId, Pick);
         // Файл установки (.json): Setup плюс микшер микрофонов Studio600 (свойство mix по id). Message thread.

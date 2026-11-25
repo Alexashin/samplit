@@ -25,6 +25,28 @@ namespace samplit
         { "sub_kick", 3 }
     };
 
+    // Роль микрофона для посылов барабана (0.3.3). owner: слот места (Setup.h) барабана, чей это ближний микрофон, -1 у общих
+    enum class MicClass { Close, Over, Room, RoomMid };
+    struct Studio600MicRole
+    {
+        MicClass cls;
+        int owner;
+    };
+
+    // По слоту микрофона 0..kStudio600MicCount-1, порядок как в kStudio600Mics. Слоты мест: kick 0, snare 1, hat 6, ride 7,
+    // Флор том 16 = 8, Том 14 = 9, Альт 12 = 10, Альт 10 = 11 (tom_a1 это Альт 10 и т. д.)
+    inline constexpr Studio600MicRole kStudio600MicRoles[kStudio600MicCount] = {
+        { MicClass::Close, 0 }, { MicClass::Close, 0 },                     // kick_in, kick_out
+        { MicClass::Close, 1 }, { MicClass::Close, 1 },                     // sn_top, sn_bot
+        { MicClass::Close, 6 }, { MicClass::Close, 7 },                     // hat, ride
+        { MicClass::Close, 11 }, { MicClass::Close, 10 },                   // tom_a1 (Альт 10), tom_a2 (Альт 12)
+        { MicClass::Close, 9 }, { MicClass::Close, 8 },                     // tom_a3 (Том 14), tom_a4 (Флор том 16)
+        { MicClass::Over, -1 }, { MicClass::Over, -1 },                     // oh_1, oh_2
+        { MicClass::RoomMid, -1 },                                          // room_mid
+        { MicClass::Room, -1 }, { MicClass::Room, -1 },                     // room_1, room_2
+        { MicClass::Close, 0 }                                              // sub_kick
+    };
+
     // Слот микрофона по id, -1: id не из Studio600
     inline int studio600MicSlot (std::string_view id) noexcept
     {

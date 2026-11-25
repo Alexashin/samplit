@@ -56,6 +56,10 @@ namespace samplit
             o->setProperty ("pack", juce::String::fromUTF8 (p.packId.c_str()));
             o->setProperty ("piece", juce::String::fromUTF8 (p.pieceId.c_str()));
             o->setProperty ("levelDb", (double) p.levelDb);
+            if (p.overDb != 0.0f) o->setProperty ("overDb", (double) p.overDb);
+            if (p.roomDb != 0.0f) o->setProperty ("roomDb", (double) p.roomDb);
+            if (p.roomMidDb != 0.0f) o->setProperty ("roomMidDb", (double) p.roomMidDb);
+            if (p.bleedDb != 0.0f) o->setProperty ("bleedDb", (double) p.bleedDb);
             auto* picks = new juce::DynamicObject();
             for (const auto& [group, pick] : p.picks)
                 picks->setProperty (juce::Identifier (juce::String::fromUTF8 (group.c_str())), pickToString (pick));
@@ -104,6 +108,17 @@ namespace samplit
                     const auto db = (float) (double) item["levelDb"];
                     p.levelDb = std::isfinite (db) ? juce::jlimit (kPlaceLevelMinDb, kPlaceLevelMaxDb, db) : 0.0f;
                 }
+                auto readSend = [&] (const char* name, float& dst)
+                {
+                    if (! item.hasProperty (name))
+                        return;
+                    const auto db = (float) (double) item[name];
+                    dst = std::isfinite (db) ? juce::jlimit (kPlaceSendMinDb, kPlaceSendMaxDb, db) : 0.0f;
+                };
+                readSend ("overDb", p.overDb);
+                readSend ("roomDb", p.roomDb);
+                readSend ("roomMidDb", p.roomMidDb);
+                readSend ("bleedDb", p.bleedDb);
                 if (auto* picks = item.getProperty ("picks", {}).getDynamicObject())
                     for (const auto& prop : picks->getProperties())
                     {

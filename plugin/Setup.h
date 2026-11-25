@@ -48,6 +48,8 @@ namespace samplit
 
     constexpr float kPlaceLevelMinDb = -60.0f;
     constexpr float kPlaceLevelMaxDb = 12.0f;
+    constexpr float kPlaceSendMinDb = -60.0f;       // -60: выключено
+    constexpr float kPlaceSendMaxDb = 6.0f;
 
     struct PlaceSetup
     {
@@ -55,6 +57,9 @@ namespace samplit
         bool enabled = true;
         std::string packId, pieceId;        // pieceId пуст: единственный барабан нужного типа в паке
         float levelDb = 0.0f;               // -60...+12
+        // Посылы удара этого барабана на общие микрофоны и в ближние микрофоны чужих барабанов (0.3.3), дБ, -60...+6
+        float overDb = 0.0f, roomDb = 0.0f, roomMidDb = 0.0f;
+        float bleedDb = 0.0f;               // «проникновение»: ближние микрофоны других барабанов
         std::map<std::string, Pick> picks;  // id группы -> выбор пользователя (только отличия от умолчания)
     };
 

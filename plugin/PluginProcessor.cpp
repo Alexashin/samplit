@@ -557,7 +557,10 @@ namespace samplit
     {
         for (const auto& p : s.places)
             if (const auto* def = findPlace (p.placeId))
+            {
                 kitEngine.setPlaceLevel (def->slot, p.levelDb);
+                kitEngine.setPlaceSends (def->slot, p.overDb, p.roomDb, p.roomMidDb, p.bleedDb);
+            }
     }
 
     std::vector<CatalogPack> SamplitProcessor::scanCatalogCached (const KitLoadOptions& o, bool includeUnverified)
@@ -627,6 +630,10 @@ namespace samplit
             {
                 p = *in;
                 p.levelDb = juce::jlimit (kPlaceLevelMinDb, kPlaceLevelMaxDb, p.levelDb);
+                p.overDb = juce::jlimit (kPlaceSendMinDb, kPlaceSendMaxDb, p.overDb);
+                p.roomDb = juce::jlimit (kPlaceSendMinDb, kPlaceSendMaxDb, p.roomDb);
+                p.roomMidDb = juce::jlimit (kPlaceSendMinDb, kPlaceSendMaxDb, p.roomMidDb);
+                p.bleedDb = juce::jlimit (kPlaceSendMinDb, kPlaceSendMaxDb, p.bleedDb);
             }
         {
             const juce::ScopedLock sl (stateLock);
@@ -677,6 +684,30 @@ namespace samplit
                     p.levelDb = level;
         }
         kitEngine.setPlaceLevel (def->slot, level);
+    }
+
+    void SamplitProcessor::setPlaceSends (const juce::String& placeId, float overDb, float roomDb, float roomMidDb, float bleedDb)
+    {
+        const auto* def = findPlace (placeId.toStdString());
+        if (def == nullptr)
+            return;
+        auto lim = [] (float v) { return juce::jlimit (kPlaceSendMinDb, kPlaceSendMaxDb, v); };
+        overDb = lim (overDb);
+        roomDb = lim (roomDb);
+        roomMidDb = lim (roomMidDb);
+        bleedDb = lim (bleedDb);
+        {
+            const juce::ScopedLock sl (stateLock);
+            for (auto& p : setup.places)
+                if (placeId == p.placeId.c_str())
+                {
+                    p.overDb = overDb;
+                    p.roomDb = roomDb;
+                    p.roomMidDb = roomMidDb;
+                    p.bleedDb = bleedDb;
+                }
+        }
+        kitEngine.setPlaceSends (def->slot, overDb, roomDb, roomMidDb, bleedDb);
     }
 
     void SamplitProcessor::setGroupPick (const juce::String& choiceId, Pick pick)

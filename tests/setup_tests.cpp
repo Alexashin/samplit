@@ -211,3 +211,31 @@ TEST_CASE ("Key mapping: extra keys outside places keep their number", "[setup]"
     REQUIRE (r.keys.at (112) == 112);
     REQUIRE (r.warnings.empty());
 }
+
+TEST_CASE ("Setup JSON keeps place sends, old files load with 0 dB", "[setup]")
+{
+    auto s = Setup::factory();
+    for (auto& p : s.places)
+        if (p.placeId == "snare")
+        {
+            p.overDb = -12.0f;
+            p.roomDb = 3.5f;
+            p.roomMidDb = -60.0f;
+            p.bleedDb = -9.0f;
+        }
+    Setup back;
+    juce::String err;
+    REQUIRE (Setup::fromJson (s.toJson(), back, err));
+    const auto* sn = back.find ("snare");
+    REQUIRE (sn != nullptr);
+    CHECK (sn->overDb == -12.0f);
+    CHECK (sn->roomDb == 3.5f);
+    CHECK (sn->roomMidDb == -60.0f);
+    CHECK (sn->bleedDb == -9.0f);
+    CHECK (back.find ("kick")->overDb == 0.0f);
+
+    // Вне пределов обрезается, нечисло это 0
+    REQUIRE (Setup::fromJson (R"({"places":[{"id":"kick","roomDb":99,"overDb":-500}]})", back, err));
+    CHECK (back.find ("kick")->roomDb == kPlaceSendMaxDb);
+    CHECK (back.find ("kick")->overDb == kPlaceSendMinDb);
+}

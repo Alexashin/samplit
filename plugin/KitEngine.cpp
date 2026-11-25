@@ -1,6 +1,7 @@
 #include "KitEngine.h"
 #include "DiskStreamer.h"
 #include "Interpolation.h"
+#include "Studio600Names.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -205,6 +206,18 @@ namespace samplit
     {
         if (slot >= 0 && slot < kMaxPlaces)
             placeGain[(size_t) slot].store (juce::Decibels::decibelsToGain (levelDb, -100.0f), std::memory_order_relaxed);
+    }
+
+    void KitEngine::setPlaceSends (int slot, float overDb, float roomDb, float roomMidDb, float bleedDb) noexcept
+    {
+        if (slot < 0 || slot >= kMaxPlaces)
+            return;
+        auto lin = [] (float db) { return db <= kPlaceSendMinDb ? 0.0f : juce::Decibels::decibelsToGain (db, -100.0f); };
+        auto& s = placeSends[(size_t) slot];
+        s.over.store (lin (overDb), std::memory_order_relaxed);
+        s.room.store (lin (roomDb), std::memory_order_relaxed);
+        s.roomMid.store (lin (roomMidDb), std::memory_order_relaxed);
+        s.bleed.store (lin (bleedDb), std::memory_order_relaxed);
     }
 
     bool KitEngine::isUsing (const Kit* kit) const noexcept
@@ -650,6 +663,19 @@ namespace samplit
             v.position = 0.0;
             v.step = file.clip->sampleRate / sr;
             v.gain = velGain * juce::Decibels::decibelsToGain (file.gainDb, -100.0f);
+            if (piece.slot >= 0 && piece.slot < (int) placeSends.size() && m < kStudio600MicCount
+                && std::string_view (kit->mics[(size_t) m].id) == kStudio600Mics[m].id)
+            {
+                const auto& role = kStudio600MicRoles[m];
+                const auto& sd = placeSends[(size_t) piece.slot];
+                switch (role.cls)
+                {
+                    case MicClass::Over:    v.gain *= sd.over.load (std::memory_order_relaxed); break;
+                    case MicClass::Room:    v.gain *= sd.room.load (std::memory_order_relaxed); break;
+                    case MicClass::RoomMid: v.gain *= sd.roomMid.load (std::memory_order_relaxed); break;
+                    case MicClass::Close:   if (role.owner != piece.slot) v.gain *= sd.bleed.load (std::memory_order_relaxed); break;
+                }
+            }
             v.mic = m;
             {
                 const int over = micOut[(size_t) m].load();

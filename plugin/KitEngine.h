@@ -106,6 +106,10 @@ namespace samplit
         // уже звучащий удар не меняется. slot вне 0..kMaxPlaces-1 игнорируется
         void setPlaceLevel (int slot, float levelDb) noexcept;
 
+        // Message thread: посылы барабана (дБ, -60 и ниже = выключено): общие микрофоны Over/Room/Room Mid и «проникновение»
+        // (ближние микрофоны других барабанов Studio600). Как и громкость места, действуют на новые удары
+        void setPlaceSends (int slot, float overDb, float roomDb, float roomMidDb, float bleedDb) noexcept;
+
         // Детерминированный ГСЧ для тестов
         void setSeed (uint32_t seed) noexcept { rng = seed != 0 ? seed : 0x9e3779b9u; }
 
@@ -228,6 +232,8 @@ namespace samplit
         bool mixPrimed = false;
         std::array<std::atomic<int>, Kit::kMaxChoices> choicePick;
         std::array<std::atomic<float>, kMaxPlaces> placeGain;     // линейный гейн мест, по Piece::slot
+        struct PlaceSends { std::atomic<float> over { 1.0f }, room { 1.0f }, roomMid { 1.0f }, bleed { 1.0f }; };
+        std::array<PlaceSends, kMaxPlaces> placeSends;            // линейные посылы мест, по Piece::slot
         std::array<std::atomic<const Kit*>, kMaxStrikes> strikeKit {};   // != nullptr, пока удар звучит
         std::array<Strike, kMaxStrikes> strikes {};
         std::array<int, 128> lastHit;
