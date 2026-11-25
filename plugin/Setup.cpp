@@ -122,9 +122,24 @@ namespace samplit
     KeyMapping mapKeysToPlace (const std::vector<int>& pieceKeys, const std::string& pieceType, const PlaceDef& target)
     {
         KeyMapping res;
-        std::vector<int> keys (pieceKeys);
-        std::sort (keys.begin(), keys.end());
-        keys.erase (std::unique (keys.begin(), keys.end()), keys.end());
+        std::vector<int> keys;
+        {
+            // Клавиши выше диапазона всех мест (дополнительные: C7, C#7, E7, G#7 и т. п.) остаются на своём номере:
+            // места их не вмещают, а перенос по позиции их бы отбросил
+            int hi = kStudio600Places[0].keyHi;
+            for (const auto& p : kStudio600Places)
+                hi = std::max (hi, p.keyHi);
+            std::vector<int> sorted (pieceKeys);
+            std::sort (sorted.begin(), sorted.end());
+            sorted.erase (std::unique (sorted.begin(), sorted.end()), sorted.end());
+            for (int k : sorted)
+            {
+                if (k > hi)
+                    res.keys[k] = k;
+                else
+                    keys.push_back (k);
+            }
+        }
         if (keys.empty())
             return res;
 

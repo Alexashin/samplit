@@ -194,3 +194,20 @@ TEST_CASE ("Pack catalog: local library, unverified filter, packs for a place", 
     // Нет источников: пусто
     REQUIRE (scanPackCatalog (KitLoadOptions {}, true).empty());
 }
+
+TEST_CASE ("Key mapping: extra keys outside places keep their number", "[setup]")
+{
+    // Crash 18: 36-39 плюс C7 (108) и C#7 (109) сохраняются на своих клавишах
+    auto r = mapKeysToPlace ({ 36, 37, 38, 39, 108, 109 }, "crash", place ("crash_a"));
+    REQUIRE (r.keys.size() == 6);
+    REQUIRE (r.keys.at (108) == 108);
+    REQUIRE (r.keys.at (109) == 109);
+    REQUIRE (r.keys.at (36) == 36);
+    REQUIRE (r.warnings.empty());
+
+    // Crash 16 (40-43) на месте Crash 18: основные клавиши переносятся, E7 (112) остаётся
+    r = mapKeysToPlace ({ 40, 41, 42, 43, 112 }, "crash", place ("crash_a"));
+    REQUIRE (r.keys.at (40) == 36);
+    REQUIRE (r.keys.at (112) == 112);
+    REQUIRE (r.warnings.empty());
+}

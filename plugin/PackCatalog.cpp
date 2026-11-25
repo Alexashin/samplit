@@ -160,6 +160,44 @@ namespace samplit
             }
             spec.places.push_back (std::move (place));
         }
+
+        // Дополнительные клавиши вне мест (C7, E7...) остаются на своём номере; если два места одного пака
+        // претендуют на одну такую клавишу, она достаётся месту с меньшим слотом, другому предупреждение
+        {
+            std::map<int, size_t> owner;     // клавиша -> индекс места в spec.places
+            for (size_t i = 0; i < spec.places.size(); ++i)
+            {
+                auto& km = spec.places[i].keyMap;
+                for (auto it = km.begin(); it != km.end();)
+                {
+                    const int key = it->second;
+                    if (key >= kStudio600Places.front().keyLo && key <= kStudio600Places.back().keyHi)
+                    {
+                        ++it;
+                        continue;
+                    }
+                    const auto [o, added] = owner.emplace (key, i);
+                    if (added)
+                    {
+                        ++it;
+                        continue;
+                    }
+                    // Проигравшее место: с большим слотом
+                    const size_t loser = spec.places[o->second].slot < spec.places[i].slot ? i : o->second;
+                    warnings.push_back ("Клавиша "_s + juce::String (key) + " занята двумя местами, оставлена у "_s
+                                        + juce::String (spec.places[loser == i ? o->second : i].placeId));
+                    if (loser == i)
+                        it = km.erase (it);
+                    else
+                    {
+                        spec.places[loser].keyMap.erase (std::find_if (spec.places[loser].keyMap.begin(), spec.places[loser].keyMap.end(),
+                                                                       [key] (const auto& kv) { return kv.second == key; }));
+                        o->second = i;
+                        ++it;
+                    }
+                }
+            }
+        }
         return spec;
     }
 }
