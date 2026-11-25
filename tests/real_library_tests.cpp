@@ -696,3 +696,33 @@ TEST_CASE ("real library v2: SUB KICK sounds with every kick hit on its own mic"
     CHECK (kickHits == 96);
     CHECK (otherWithSub == 0);
 }
+
+// 0.3.3: клавиши C7, C#7, E7, G#7 играют (были отброшены переносом на место), хет на velocity 111 молчит. Запуск:
+//   $env:SAMPLIT_REAL_LIB='...\Studio600-v2'; $env:SAMPLIT_REAL_MANIFESTS='sample_library/packs-src-v2'; SamplitTests.exe "[.reallib-0-3-3]"
+TEST_CASE ("real library v2 0.3.3: extra cymbal keys C7..G#7 play, hat velocity 111 is silent", "[.reallib-0-3-3]")
+{
+    const char* libPath = std::getenv ("SAMPLIT_REAL_LIB");
+    if (libPath == nullptr)
+        SKIP ("SAMPLIT_REAL_LIB не задана");
+
+    const auto repo = juce::File (SAMPLIT_TEST_FIXTURES).getParentDirectory().getParentDirectory();
+    KitLoadOptions opts;
+    opts.libraryRoot = juce::File (libPath);
+    opts.manifestDir = realManifestDir (repo);
+    const auto res = loadKit (factorySpec (opts), opts);
+    REQUIRE (res.ok());
+    const auto& kit = *res.kit;
+
+    for (int key : { 108, 109, 112, 116 })
+    {
+        INFO ("key " << key);
+        CHECK (kit.notes[(size_t) key].piece >= 0);
+    }
+    for (int key = 48; key <= 75; ++key)
+        for (const auto& l : kit.notes[(size_t) key].layers)
+            if (kit.notes[(size_t) key].piece >= 0)
+            {
+                INFO ("hat key " << key);
+                CHECK_FALSE ((l.velLo <= 111 && 111 <= l.velHi && ! l.hits.empty()));
+            }
+}

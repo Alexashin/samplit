@@ -10,8 +10,8 @@
 
 namespace samplit
 {
-    // Выходы плагина: 0 = Main (стерео), 1..7 = моно-шины (Kick In, Kick Out, Snare Top, Snare Bottom, Hi-Hat, Ride, Room Mid),
-    // 8..10 = стерео-шины (Toms, Over, Room). Микрофоны моно: на стерео-шине их разводит панорама
+    // Выходы плагина: 0 = Main (стерео), 1..12 = моно-шины (Kick In, Kick Out, Sub Kick, Snare Top, Snare Bottom, Hi-Hat, Ride,
+    // Альт 10, Альт 12, Том 14, Флор том 16, Room Mid), 13..14 = стерео-шины (Over, Room). Микрофоны моно: на стерео-шине их разводит панорама
     constexpr int kNumOutputs = 14;
     constexpr int kOutputLayoutVersion = 2;     // 1: до 0.3.3 (10 выходов), 2: 12 моно + Over/Room стерео
     constexpr int kFirstStereoOutput = 13;

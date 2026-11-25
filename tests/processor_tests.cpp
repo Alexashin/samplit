@@ -788,3 +788,25 @@ TEST_CASE ("humanize: the value survives project state and the setup file", "[pr
     REQUIRE (c->importSetupFile (file, err));
     CHECK (c->getHumanize() == 37.0f);
 }
+
+TEST_CASE ("humanize: CC123 cancels notes delayed earlier in the same block", "[processor][humanize]")
+{
+    KitFixture f;
+    f.processor.setKit (f.kit);
+    f.processor.setHumanize (100.0f);
+    int sounded = 0;
+    for (int i = 0; i < 30; ++i)
+    {
+        f.processor.releaseResources();
+        f.processor.prepareToPlay (kRate, kFixtureBlock);
+        juce::MidiBuffer m;
+        m.addEvent (juce::MidiMessage::noteOn (1, 36, 1.0f), 10);
+        m.addEvent (juce::MidiMessage::allNotesOff (1), 11);       // Note On с задержкой оказывается позже CC123
+        auto out = f.run (m);
+        juce::MidiBuffer empty;
+        auto next = f.run (empty);
+        // Звук допустим только если нота стартовала до CC123 (задержка 0 сэмплов): тогда его глушит fadeAll
+        sounded += (KitFixture::peak (out, 0, 400, 512) > 0.05f || KitFixture::peak (next, 0) > 0.05f) ? 1 : 0;
+    }
+    CHECK (sounded == 0);
+}

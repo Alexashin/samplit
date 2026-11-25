@@ -101,6 +101,7 @@ namespace samplit
         kitEngine.prepare (sampleRate);
         patternPlayer.setSampleRate (sampleRate);
         scheduler.setSampleRate (sampleRate);
+        scheduler.setSeed (0x2545f491u);        // каждый запуск и экспорт одинаковы: хуманизация повторяема
         scheduler.reset();
         sampleClock = 0;
     }
@@ -311,9 +312,12 @@ namespace samplit
         });
         sampleClock = blockEnd;
 
+        uint32_t allOffSeq = 0;         // CC120/123 отменяет и отложенные ноты, созданные раньше него
         for (int ei = 0; ei < numEvents; ++ei)
         {
             const auto& e = merged[(size_t) ei];
+            if (e.kind == NoteScheduler::Kind::NoteOn && e.seq < allOffSeq)
+                continue;
             const int offset = (int) std::clamp<int64_t> (e.due - blockStart, 0, numSamples - 1);
             playHitsBefore (offset);
             const int at = juce::jlimit (pos, numSamples, offset);
@@ -326,6 +330,7 @@ namespace samplit
                 case NoteScheduler::Kind::AllOff:
                     // CC120 / CC123: все удары затухают за ~10 мс с этой позиции блока
                     kitEngine.fadeAll();
+                    allOffSeq = std::max (allOffSeq, e.seq);
                     break;
                 case NoteScheduler::Kind::NoteOff:
                     // Удары группы -D звучат, пока держится нота: на Note Off затухают с этой позиции блока
