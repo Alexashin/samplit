@@ -93,6 +93,26 @@ namespace samplit
         settingsPanel.onWindowSize = [this] (int i) { setWindowSize (i == 0 ? WindowSize::Compact : i == 1 ? WindowSize::Standard : WindowSize::Expanded); };
         settingsPanel.onChooseFolder = [this] { showOverlay (Overlay::None); headerBar.chooseLibrary(); };
         settingsPanel.onRescan = [this] { processor.rescanCatalog(); showOverlay (Overlay::None); };
+        saveButton.setButtonText (utf8 ("Сохранить"));
+        saveButton.setTooltip (utf8 ("Сохранить настройки (установку, микшер, кривость игры) в файл"));
+        saveButton.onClick = [this] { headerBar.saveSetupToFile(); };
+        openButton.setButtonText (utf8 ("Открыть"));
+        openButton.setTooltip (utf8 ("Открыть настройки из файла"));
+        openButton.onClick = [this] { headerBar.openSetupFromFile(); };
+
+        humanizeLabel.setText (utf8 ("Кривость игры"), juce::dontSendNotification);
+        humanizeLabel.setFont (fonts::text (12.0f));
+        humanizeLabel.setColour (juce::Label::textColourId, brand::textMuted);
+        humanizeLabel.setJustificationType (juce::Justification::centredRight);
+        humanizeLabel.setTooltip (utf8 ("Живая неточность игры: ноты чуть запаздывают (до 10 мс) и меняют силу. 0 % без изменений"));
+        humanizeSlider.setSliderStyle (juce::Slider::LinearBar);
+        humanizeSlider.setRange (0.0, 100.0, 1.0);
+        humanizeSlider.setDoubleClickReturnValue (true, 0.0);
+        humanizeSlider.setTextValueSuffix (" %");
+        humanizeSlider.setValue (processor.getHumanize(), juce::dontSendNotification);
+        humanizeSlider.setTooltip (humanizeLabel.getTooltip());
+        humanizeSlider.setTitle (utf8 ("Кривость игры"));
+        humanizeSlider.onValueChange = [this] { processor.setHumanize ((float) humanizeSlider.getValue()); };
         helpButton.onClick = [this] { showHelp(); };
 
         keyboardToggle.setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
@@ -109,13 +129,13 @@ namespace samplit
 
         // Порядок добавления = порядок наложения: подложка и выпадающие панели поверх всего
         for (auto* c : std::initializer_list<juce::Component*> { &mixer, &drumPanel, &kitView, &patternPanel, &firstRun, &strip, &keyboard,
-                                                                  &headerBar, &setupButton, &pageTabs, &settingsButton, &helpButton, &licenseButton,
+                                                                  &headerBar, &setupButton, &saveButton, &openButton, &humanizeLabel, &humanizeSlider, &pageTabs, &settingsButton, &helpButton, &licenseButton,
                                                                   &keyboardToggle, &scrim })
             addChildComponent (c);
         addChildComponent (settingsPanel);
         if (license != nullptr)
             addChildComponent (license.get());
-        for (auto* c : std::initializer_list<juce::Component*> { &strip, &keyboard, &headerBar, &setupButton, &pageTabs,
+        for (auto* c : std::initializer_list<juce::Component*> { &strip, &keyboard, &headerBar, &setupButton, &saveButton, &openButton, &humanizeLabel, &humanizeSlider, &pageTabs,
                                                                   &settingsButton, &helpButton, &keyboardToggle })
             c->setVisible (true);
         firstRun.chooseButton.onClick = [this] { headerBar.chooseLibrary(); };
@@ -175,6 +195,8 @@ namespace samplit
     void SamplitEditor::updateHeader()
     {
         const float progress = processor.isKitLoading() ? processor.getKitLoadProgress() : -1.0f;
+        if (! humanizeSlider.isMouseButtonDown() && std::abs (humanizeSlider.getValue() - (double) processor.getHumanize()) > 0.4)
+            humanizeSlider.setValue (processor.getHumanize(), juce::dontSendNotification);
 
         if (license != nullptr)
         {
@@ -287,12 +309,16 @@ namespace samplit
         logoArea = bar.removeFromLeft (118).withSizeKeepingCentre (118, 22);
         bar.removeFromLeft (16);
         setupButton.setBounds (bar.removeFromLeft (118).withSizeKeepingCentre (118, 30));
+        bar.removeFromLeft (6);
+        saveButton.setBounds (bar.removeFromLeft (78).withSizeKeepingCentre (78, 30));
+        bar.removeFromLeft (4);
+        openButton.setBounds (bar.removeFromLeft (68).withSizeKeepingCentre (68, 30));
         helpButton.setBounds (bar.removeFromRight (32).withSizeKeepingCentre (32, 32));
         settingsButton.setBounds (bar.removeFromRight (32).withSizeKeepingCentre (32, 32));
         bar.removeFromRight (8);
         if (license != nullptr)
         {
-            licenseButton.setBounds (bar.removeFromRight (200).withSizeKeepingCentre (200, 30));
+            licenseButton.setBounds (bar.removeFromRight (170).withSizeKeepingCentre (170, 30));
             bar.removeFromRight (8);
         }
         const int tabsW = juce::jmin (pageTabs.preferredWidth(), bar.getWidth());
@@ -301,6 +327,11 @@ namespace samplit
         // Низ: строка статуса, под ней ничего; над ней клавиатура (если открыта)
         statusArea = bounds.removeFromBottom (kStatusHeight);
         keyboardToggle.setBounds (statusArea.removeFromRight (132).reduced (2));
+        {
+            auto hz = statusArea.removeFromRight (250).reduced (2);
+            humanizeSlider.setBounds (hz.removeFromRight (120));
+            humanizeLabel.setBounds (hz);
+        }
         headerBar.setBounds (statusArea);
         statusArea = statusArea.withTrimmedRight (0);
 

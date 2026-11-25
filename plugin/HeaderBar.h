@@ -32,6 +32,9 @@ namespace samplit
         void resized() override;
 
         void chooseLibrary();
+        // Установка, микшер, кривость игры и выходы в файл .json и обратно (кнопки «Сохранить» и «Открыть» в шапке)
+        void saveSetupToFile();
+        void openSetupFromFile();
         void showSetupMenu (juce::Component& target);
 
         // Над строкой статуса: её полный текст (в узком окне он обрезается)

@@ -106,7 +106,9 @@ namespace samplit
         std::vector<Page> pages;
         int currentPage = 0;
 
-        juce::TextButton setupButton, keyboardToggle;
+        juce::TextButton setupButton, keyboardToggle, saveButton, openButton;
+        juce::Label humanizeLabel;
+        juce::Slider humanizeSlider;
         SegmentedControl pageTabs { { } };
         IconButton settingsButton { IconButton::Icon::Gear, utf8 ("Настройки: как выбирается удар, размер окна") };
         IconButton helpButton { IconButton::Icon::Help, utf8 ("Как пользоваться") };
